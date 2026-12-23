@@ -1,12 +1,15 @@
 import os
-import shutil
 
 import requests
 from supervisely.io.fs import download, file_exists, mkdir, silent_remove, dir_exists
 
 import dl_progress
 import globals as g
+from safe_archive import extract_archive, guard_team_files_archives
 import supervisely as sly
+
+
+guard_team_files_archives()
 
 
 def download_file_from_link(link, file_name, archive_path, progress_message, app_logger):
@@ -26,7 +29,7 @@ def download_coco_images(dataset, archive_path, save_path, app_logger):
     link = g.images_links[dataset]
     file_name = f"{dataset}.zip"
     download_file_from_link(link, file_name, archive_path, f"Download {file_name}", app_logger)
-    shutil.unpack_archive(archive_path, save_path, format="zip")
+    extract_archive(archive_path, save_path, format="zip")
     os.rename(os.path.join(save_path, dataset), os.path.join(save_path, "images"))
     silent_remove(archive_path)
 
@@ -41,7 +44,7 @@ def download_coco_annotations(dataset, archive_path, save_path, app_logger):
         link = g.annotations_links["trainval2017"]
         file_name = "trainval2017.zip"
     download_file_from_link(link, file_name, archive_path, f"Download {file_name}", app_logger)
-    shutil.unpack_archive(archive_path, save_path, format="zip")
+    extract_archive(archive_path, save_path, format="zip")
     for file in os.listdir(ann_dir):
         if file != f"person_keypoints_{dataset}.json":
             silent_remove(os.path.join(ann_dir, file))
@@ -102,7 +105,8 @@ def download_custom_coco_dataset(path_to_remote_dataset, app_logger):
             app_logger,
         )
         app_logger.info("Unpacking archive...")
-        sly.fs.unpack_archive(archive_path, g.COCO_BASE_DIR)
+        extract_archive(archive_path, g.COCO_BASE_DIR)
+        sly.fs.remove_junk_from_dir(g.COCO_BASE_DIR)
         silent_remove(archive_path)
         app_logger.info("Archive has been unpacked.")
     elif g.api.file.dir_exists(g.TEAM_ID, path_to_remote_dataset):
