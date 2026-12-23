@@ -5,8 +5,11 @@ from supervisely.io.fs import download, file_exists, mkdir, silent_remove, dir_e
 
 import dl_progress
 import globals as g
-from safe_archive import extract_archive
+from safe_archive import extract_archive, guard_team_files_archives
 import supervisely as sly
+
+
+guard_team_files_archives()
 
 
 def download_file_from_link(link, file_name, archive_path, progress_message, app_logger):
